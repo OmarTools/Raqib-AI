@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '24'
       - name: Storage and workflow tests
-        run: node --test test/
+        run: npm test
       - name: Rule engine evaluation
         run: node eval/run.mjs
       - name: Check the server starts
