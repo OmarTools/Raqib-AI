@@ -134,7 +134,8 @@ const server = http.createServer(async (req, res) => {
 
   try {
     const isApi = p.startsWith('/api/');
-    const alwaysOpen = p === '/api/health' || p === '/api/login';
+    // The login page shows the logo, so that one image stays open.
+    const alwaysOpen = p === '/api/health' || p === '/api/login' || p === '/logo.png';
 
     if (!alwaysOpen && !isAuthed(req, url)) {
       if (isApi) return send(res, 401, { error: 'Login required' });
@@ -156,7 +157,7 @@ const server = http.createServer(async (req, res) => {
     if (!isApi) return serveStatic(req, res, p);
 
     if (p === '/api/health' && method === 'GET') {
-      return send(res, 200, { status: 'ok', version: '1.1.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
+      return send(res, 200, { status: 'ok', version: '1.2.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
     }
     if (p === '/api/overview' && method === 'GET') {
       return send(res, 200, { ...overview(), categories: CATEGORIES, features: { password: !!PASSWORD, pdf: !!findEdge() } });
