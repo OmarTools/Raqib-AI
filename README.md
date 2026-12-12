@@ -14,7 +14,7 @@
   <img alt="Node" src="https://img.shields.io/badge/Node.js-22.5%2B-0e3b2e">
   <img alt="Dependencies" src="https://img.shields.io/badge/npm%20dependencies-0-c9a227">
   <img alt="Languages" src="https://img.shields.io/badge/UI-Arabic%20%2B%20English-0e3b2e">
-  <img alt="Rules" src="https://img.shields.io/badge/rules-26-c9a227">
+  <img alt="Rules" src="https://img.shields.io/badge/rules-24-c9a227">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-0e3b2e">
 </p>
 
@@ -31,7 +31,7 @@ Raqib solves both problems. It runs on the company PC. It finds the risk, shows 
 | Job | How Raqib does it |
 |---|---|
 | Monitor documents and communications | Add a policy, contract, email or invoice. Every new document is scanned at once. |
-| Flag potential compliance risks | 26 bilingual rules across 8 areas, plus an optional local AI reviewer. |
+| Flag potential compliance risks | 24 bilingual rules across 8 areas, plus an optional local AI reviewer. |
 | Explain the risk with evidence | Every flag keeps the sentence that caused it, with the matched words highlighted. |
 | Track remediation | A task board with owner, due date and state. Closing a task closes the finding. |
 | Generate audit reports | A4 print-ready bilingual report with the finding register, remediation plan and official sources. |
@@ -97,7 +97,7 @@ npm run eval:ai    # also measures the local model
 ```mermaid
 flowchart LR
     A[Document<br/>policy · contract<br/>email · invoice] --> B[Ingest<br/>title, type, party]
-    B --> C{Rule engine<br/>26 bilingual rules}
+    B --> C{Rule engine<br/>24 bilingual rules}
     C --> D[Finding<br/>severity · regulator]
     D --> E[Evidence<br/>sentence + match]
     E --> F[Official source<br/>SDAIA · NCA · ZATCA]
@@ -110,7 +110,7 @@ flowchart LR
     K --> E
 ```
 
-**Rule engine.** 26 rules in `src/rules.mjs`. Each rule has an id, a category, a severity, a regulator, bilingual text, a recommendation and regex patterns for Arabic and English. Some rules are "missing clause" checks: a contract with no confidentiality clause is a finding. Every match becomes a finding, and the evidence is the sentence around the match.
+**Rule engine.** 24 rules in `src/rules.mjs`. Each rule has an id, a category, a severity, a regulator, bilingual text, a recommendation and regex patterns for Arabic and English. Some rules are "missing clause" checks: a contract with no confidentiality clause is a finding. Every match becomes a finding, and the evidence is the sentence around the match.
 
 **Grounding.** The rule engine cannot invent evidence: the evidence is a slice of the document. The AI reviewer can, so every AI quote is normalised (diacritics, alef/ya/ta-marbuta variants) and searched in the text. A quote that is not there is dropped and counted. On the test set, 17 quotes were checked and 0 were invented.
 
@@ -211,7 +211,7 @@ RAQIB_AI_FILE=Qwen3-8B-Q4_K_M.gguf npm run ai
 
 ```
 src/
-  rules.mjs        26-rule catalogue, bilingual, scoring
+  rules.mjs        24-rule catalogue, bilingual, scoring
   analyzer.mjs     rule runner + evidence extraction
   ai.mjs           local model client, chunking, quote grounding
   ai-store.mjs     merge AI findings into the database
