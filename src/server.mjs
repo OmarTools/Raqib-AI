@@ -3,10 +3,14 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
+import os from 'node:os';
 import {
-  db, addDocument, listDocuments, getDocument, listFindings, getFinding, updateFindingStatus,
+  db, addDocument, addDocumentsBulk, updateDocument, deleteDocument,
+  listDocuments, getDocument, listFindings, getFinding, updateFindingStatus,
   createTask, listTasks, updateTask, overview, saveReport, listReports, getReport, seedIfEmpty,
+  getSettings, saveSettings, listCustomRules, createCustomRule, deleteCustomRule,
 } from './db.mjs';
 import { CATEGORIES, RULES, scoreFindings } from './rules.mjs';
 import { renderReportHtml } from './report.mjs';
@@ -80,19 +84,100 @@ function serveStatic(req, res, urlPath) {
   });
 }
 
+// ---------------------------------------------------------------- access
+// Set RAQIB_PASSWORD to require a login. Without it the app is open on localhost.
+const PASSWORD = process.env.RAQIB_PASSWORD || '';
+const SESSION = PASSWORD ? createHmac('sha256', 'raqib-session').update(PASSWORD).digest('hex') : '';
+const PDF_KEY = randomBytes(16).toString('hex');
+
+function parseCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function isAuthed(req, url) {
+  if (!PASSWORD) return true;
+  if (parseCookies(req).raqib_session === SESSION) return true;
+  return url.searchParams.get('k') === PDF_KEY;
+}
+
+function serveLogin(res, status = 200, message = '') {
+  const page = globalThis.__RAQIB_ASSETS__?.['login.html'];
+  let html = page ? Buffer.from(page).toString('utf8') : null;
+  if (html === null) {
+    try { html = fs.readFileSync(path.join(PUBLIC, 'login.html'), 'utf8'); } catch { html = '<h1>Login required</h1>'; }
+  }
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(html.replace('<!--message-->', message));
+}
+
+// Print a report to PDF with the Edge browser that ships with Windows.
+function findEdge() {
+  const roots = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft')];
+  for (const root of roots.filter(Boolean)) {
+    for (const sub of ['Microsoft/Edge/Application/msedge.exe', 'Edge/Application/msedge.exe']) {
+      const candidate = path.join(root, sub);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = url.pathname;
   const method = req.method;
 
   try {
-    if (!p.startsWith('/api/')) return serveStatic(req, res, p);
+    const isApi = p.startsWith('/api/');
+    const alwaysOpen = p === '/api/health' || p === '/api/login';
+
+    if (!alwaysOpen && !isAuthed(req, url)) {
+      if (isApi) return send(res, 401, { error: 'Login required' });
+      return serveLogin(res);
+    }
+
+    if (p === '/api/login' && method === 'POST') {
+      const body = await readBody(req);
+      if (!PASSWORD) return send(res, 200, { ok: true, passwordRequired: false });
+      if (String(body.password || '') !== PASSWORD) return send(res, 401, { error: 'Wrong password' });
+      res.setHeader('Set-Cookie', `raqib_session=${SESSION}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800`);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/logout' && method === 'POST') {
+      res.setHeader('Set-Cookie', 'raqib_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+      return send(res, 200, { ok: true });
+    }
+
+    if (!isApi) return serveStatic(req, res, p);
 
     if (p === '/api/health' && method === 'GET') {
-      return send(res, 200, { status: 'ok', version: '1.0.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
+      return send(res, 200, { status: 'ok', version: '1.1.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
     }
     if (p === '/api/overview' && method === 'GET') {
-      return send(res, 200, { ...overview(), categories: CATEGORIES });
+      return send(res, 200, { ...overview(), categories: CATEGORIES, features: { password: !!PASSWORD, pdf: !!findEdge() } });
+    }
+    if (p === '/api/settings') {
+      if (method === 'GET') return send(res, 200, getSettings());
+      if (method === 'PATCH') return send(res, 200, saveSettings(await readBody(req)));
+    }
+    if (p === '/api/rules/custom') {
+      if (method === 'GET') return send(res, 200, listCustomRules());
+      if (method === 'POST') return send(res, 201, createCustomRule(await readBody(req)));
+      if (method === 'DELETE') {
+        const body = await readBody(req);
+        return send(res, 200, { ok: deleteCustomRule(String(body.rule_id || '')) });
+      }
+    }
+    if (p === '/api/documents/bulk' && method === 'POST') {
+      const body = await readBody(req);
+      const files = Array.isArray(body.files) ? body.files : [];
+      if (!files.length) return send(res, 400, { error: 'No files in the request' });
+      return send(res, 201, { imported: addDocumentsBulk(files), total: files.length });
     }
     if (p === '/api/rules' && method === 'GET') {
       return send(res, 200, { categories: CATEGORIES, rules: RULES.map((r) => ({ id: r.id, category: r.category, regulator: r.regulator, severity: r.severity, title: r.title })) });
@@ -140,10 +225,20 @@ const server = http.createServer(async (req, res) => {
       }
     }
     const docMatch = p.match(/^\/api\/documents\/(\d+)$/);
-    if (docMatch && method === 'GET') {
-      const doc = getDocument(Number(docMatch[1]));
-      if (!doc) return send(res, 404, { error: 'Document not found' });
-      return send(res, 200, { ...doc, findings: doc.findings.map(withSource) });
+    if (docMatch) {
+      const id = Number(docMatch[1]);
+      if (method === 'GET') {
+        const doc = getDocument(id);
+        if (!doc) return send(res, 404, { error: 'Document not found' });
+        return send(res, 200, { ...doc, findings: doc.findings.map(withSource) });
+      }
+      if (method === 'PATCH') {
+        const out = updateDocument(id, await readBody(req));
+        return out ? send(res, 200, { ...out, document: getDocument(id) }) : send(res, 404, { error: 'Document not found' });
+      }
+      if (method === 'DELETE') {
+        return deleteDocument(id) ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Document not found' });
+      }
     }
 
     if (p === '/api/findings' && method === 'GET') {
@@ -202,6 +297,52 @@ const server = http.createServer(async (req, res) => {
           conclusion: body.conclusion || '',
         });
         return send(res, 201, { id, url: `/api/reports/${id}/print` });
+      }
+    }
+    const pdfMatch = p.match(/^\/api\/reports\/(\d+)\/pdf$/);
+    if (pdfMatch && method === 'GET') {
+      const id = Number(pdfMatch[1]);
+      if (!getReport(id)) return send(res, 404, { error: 'Report not found' });
+      const edge = findEdge();
+      if (!edge) return send(res, 501, { error: 'Microsoft Edge was not found on this PC. Use the print dialog instead.' });
+      const target = `http://${HOST}:${server.address().port}/api/reports/${id}/print?k=${PDF_KEY}`;
+      const stamp = Date.now();
+      const outPath = path.join(os.tmpdir(), `raqib-report-${id}-${stamp}.pdf`);
+      const profile = path.join(os.tmpdir(), `raqib-edge-${stamp}`);
+      // Edge writes the file but does not exit on its own, so wait for the file
+      // to appear and then stop the browser.
+      const child = spawn(edge, [
+        '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+        '--disable-extensions', '--disable-sync', '--no-pdf-header-footer',
+        `--user-data-dir=${profile}`, `--print-to-pdf=${outPath}`, target,
+      ], { stdio: 'ignore', windowsHide: true });
+
+      const settle = (ms) => new Promise((r) => setTimeout(r, ms));
+      let lastSize = -1;
+      let stable = 0;
+      try {
+        for (let i = 0; i < 120; i += 1) {
+          await settle(250);
+          let size = 0;
+          try { size = fs.statSync(outPath).size; } catch { size = 0; }
+          if (size > 1000) {
+            stable = size === lastSize ? stable + 1 : 0;
+            lastSize = size;
+            if (stable >= 3) break;
+          }
+        }
+        if (!lastSize || lastSize < 1000) {
+          return send(res, 500, { error: 'PDF export timed out. Use the print dialog instead.' });
+        }
+        const pdf = fs.readFileSync(outPath);
+        res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="raqib-report-${id}.pdf"` });
+        return res.end(pdf);
+      } catch (err) {
+        return send(res, 500, { error: `PDF export failed: ${err.message}` });
+      } finally {
+        try { child.kill(); } catch { /* already gone */ }
+        fs.promises.unlink(outPath).catch(() => {});
+        fs.promises.rm(profile, { recursive: true, force: true }).catch(() => {});
       }
     }
     const printMatch = p.match(/^\/api\/reports\/(\d+)\/print$/);

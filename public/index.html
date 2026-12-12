@@ -38,6 +38,14 @@
         <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5V3zm3 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg>
         <span>تقارير التدقيق<small>Audit reports</small></span>
       </button>
+      <button class="nav-item" data-view="rules">
+        <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4V6zm0 5h16v2H4v-2zm0 5h12v2H4v-2z"/></svg>
+        <span>القواعد<small>Rules</small></span>
+      </button>
+      <button class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.4 4c0 .5 0 1-.1 1.4l2.1 1.7-2 3.4-2.5-1a7.9 7.9 0 0 1-2.4 1.4L15 22H9l-.4-2.6c-.9-.3-1.7-.8-2.4-1.4l-2.5 1-2-3.4 2.1-1.7a8.7 8.7 0 0 1 0-2.8L1.7 9.4l2-3.4 2.5 1c.7-.6 1.5-1.1 2.4-1.4L9 2h6l.4 2.6c.9.3 1.7.8 2.4 1.4l2.5-1 2 3.4-2.1 1.7c.1.4.1.9.1 1.4z"/></svg>
+        <span>الإعدادات<small>Settings</small></span>
+      </button>
     </nav>
 
     <div class="sidebar-foot">
@@ -45,7 +53,7 @@
       <div class="fw-list">
         <span>SDAIA · PDPL</span><span>NCA · ECC</span><span>SAMA · AML</span><span>ZATCA</span><span>MHRSD</span><span>Nazaha</span>
       </div>
-      <div class="engine"><span class="dot"></span> محرك التحليل يعمل<br><small>Rule engine active · 26 rules</small></div>
+      <div class="engine"><span class="dot"></span> محرك التحليل يعمل<br><small id="rule-count">Rule engine active · 26 rules</small></div>
     </div>
   </aside>
 
@@ -57,8 +65,8 @@
       </div>
       <div class="topbar-right">
         <div class="company">
-          <strong>مجموعة نجوم الصناعية</strong>
-          <span>Nujoom Industrial Group · Riyadh</span>
+          <strong id="company-ar">مجموعة نجوم الصناعية</strong>
+          <span id="company-en">Nujoom Industrial Group</span>
         </div>
         <button class="btn primary" id="btn-add-doc">
           <svg viewBox="0 0 24 24" width="16" height="16"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
@@ -73,6 +81,8 @@
       <div class="view hidden" id="view-findings"></div>
       <div class="view hidden" id="view-remediation"></div>
       <div class="view hidden" id="view-reports"></div>
+      <div class="view hidden" id="view-rules"></div>
+      <div class="view hidden" id="view-settings"></div>
     </section>
   </main>
 
@@ -114,8 +124,8 @@
           <textarea name="text" rows="9" required placeholder="الصق نص السياسة أو العقد أو البريد هنا…"></textarea>
         </label>
         <div class="file-row">
-          <label class="file-btn">تحميل ملف نصي (.txt, .md) / Upload text file
-            <input type="file" id="file-input" accept=".txt,.md,.csv,.log" hidden>
+          <label class="file-btn">تحميل ملفات نصية (.txt, .md, .csv) / Upload text files
+            <input type="file" id="file-input" accept=".txt,.md,.csv,.log" multiple hidden>
           </label>
           <span id="file-name" class="muted"></span>
         </div>

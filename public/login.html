@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رقيب — تسجيل الدخول / Sign in</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: radial-gradient(circle at 30% 20%, #14513d, #0e3b2e 60%);
+    color: #14201a;
+  }
+  .card { background: #fff; width: min(380px, 92vw); padding: 28px; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .brand { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
+  .mark { width: 44px; height: 44px; border-radius: 11px; background: #0e3b2e; color: #c9a227; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  h1 { font-size: 19px; margin: 0; }
+  .sub { color: #5b6b62; font-size: 12px; }
+  label { display: block; font-size: 12px; color: #33463c; margin: 14px 0 6px; }
+  input { width: 100%; padding: 11px 12px; border: 1px solid #cfd8d3; border-radius: 8px; font-size: 15px; font-family: inherit; }
+  button { width: 100%; margin-top: 18px; padding: 11px; border: 0; border-radius: 8px; background: #0e3b2e; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .err { color: #b91c1c; font-size: 12.5px; min-height: 18px; margin-top: 10px; }
+  .foot { margin-top: 18px; font-size: 11px; color: #5b6b62; text-align: center; }
+</style>
+</head>
+<body>
+<form class="card" id="form">
+  <div class="brand">
+    <div class="mark">ر</div>
+    <div>
+      <h1>رقيب · Raqib</h1>
+      <div class="sub">مراقبة الامتثال والمخاطر / Compliance monitoring</div>
+    </div>
+  </div>
+  <label for="password">كلمة المرور / Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+  <div class="err"><!--message--></div>
+  <button type="submit">دخول / Sign in</button>
+  <div class="foot">يعمل على هذا الجهاز فقط · Runs on this PC only</div>
+</form>
+<script>
+  const form = document.getElementById('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button');
+    const err = form.querySelector('.err');
+    btn.disabled = true;
+    err.textContent = '';
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: document.getElementById('password').value }),
+      });
+      if (!res.ok) throw new Error('كلمة المرور غير صحيحة / Wrong password');
+      location.href = '/';
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

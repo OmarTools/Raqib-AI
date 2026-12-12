@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { analyze } from './analyzer.mjs';
+import { CATEGORIES } from './rules.mjs';
 import { scoreFindings } from './rules.mjs';
 import { addAiColumns } from './ai-store.mjs';
 
@@ -67,6 +68,22 @@ CREATE TABLE IF NOT EXISTS activity (
   kind TEXT NOT NULL,
   message TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+CREATE TABLE IF NOT EXISTS custom_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  rule_id TEXT NOT NULL UNIQUE,
+  category TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  regulator TEXT,
+  title_en TEXT, title_ar TEXT,
+  description_en TEXT, description_ar TEXT,
+  recommendation_en TEXT, recommendation_ar TEXT,
+  patterns TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `);
 
 addAiColumns(db);
@@ -77,9 +94,93 @@ export function logActivity(kind, message) {
   db.prepare('INSERT INTO activity (ts, kind, message) VALUES (?, ?, ?)').run(now(), kind, message);
 }
 
+// ---------------------------------------------------------------- settings
+const DEFAULT_SETTINGS = {
+  company_name_en: 'Nujoom Industrial Group',
+  company_name_ar: 'مجموعة نجوم الصناعية',
+  sector_en: 'Manufacturing & services',
+  sector_ar: 'التصنيع والخدمات',
+  cr: '1010XXXXXX',
+  vat: '300XXXXXXXXXXX',
+};
+
+export function getSettings() {
+  const out = { ...DEFAULT_SETTINGS };
+  for (const row of db.prepare('SELECT key, value FROM settings').all()) {
+    if (row.key in out) out[row.key] = row.value ?? '';
+  }
+  return out;
+}
+
+export function saveSettings(patch = {}) {
+  const stmt = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  for (const [k, v] of Object.entries(patch)) {
+    if (k in DEFAULT_SETTINGS) stmt.run(k, String(v ?? ''));
+  }
+  logActivity('settings', 'Company profile updated');
+  return getSettings();
+}
+
+// ---------------------------------------------------------------- custom rules
+export function loadCustomRules() {
+  return db.prepare('SELECT * FROM custom_rules ORDER BY id').all().map((row) => {
+    let patterns = [];
+    try { patterns = JSON.parse(row.patterns || '[]'); } catch { patterns = []; }
+    return {
+      id: row.rule_id,
+      category: row.category,
+      severity: row.severity,
+      regulator: row.regulator || 'Custom rule',
+      custom: true,
+      title: { en: row.title_en, ar: row.title_ar },
+      description: { en: row.description_en, ar: row.description_ar },
+      recommendation: { en: row.recommendation_en, ar: row.recommendation_ar },
+      patterns: patterns
+        .map((p) => { try { return new RegExp(p, 'gi'); } catch { return null; } })
+        .filter(Boolean),
+    };
+  }).filter((r) => r.patterns.length > 0);
+}
+
+export function listCustomRules() {
+  return db.prepare('SELECT * FROM custom_rules ORDER BY id').all().map((r) => ({ ...r, patterns: JSON.parse(r.patterns || '[]') }));
+}
+
+export function createCustomRule(input = {}) {
+  const id = String(input.rule_id || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,24}$/.test(id)) throw new Error('Rule id must be 3-24 letters, digits or dashes');
+  if (!CATEGORY_KEYS.includes(input.category)) throw new Error('Unknown category');
+  if (!['critical', 'high', 'medium', 'low'].includes(input.severity)) throw new Error('Unknown severity');
+  const patterns = (Array.isArray(input.patterns) ? input.patterns : [])
+    .map((p) => String(p || '').trim()).filter(Boolean);
+  if (!patterns.length) throw new Error('At least one pattern is required');
+  for (const p of patterns) {
+    try { new RegExp(p); } catch { throw new Error(`Invalid pattern: ${p}`); }
+  }
+  if (!String(input.title_ar || input.title_en || '').trim()) throw new Error('A title is required');
+  db.prepare(`INSERT INTO custom_rules
+    (rule_id, category, severity, regulator, title_en, title_ar, description_en, description_ar,
+     recommendation_en, recommendation_ar, patterns, created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+    id, input.category, input.severity, input.regulator || 'Custom rule',
+    input.title_en || '', input.title_ar || '', input.description_en || '', input.description_ar || '',
+    input.recommendation_en || '', input.recommendation_ar || '', JSON.stringify(patterns), now(),
+  );
+  logActivity('rules', `Custom rule ${id} added`);
+  return listCustomRules().find((r) => r.rule_id === id);
+}
+
+export function deleteCustomRule(id) {
+  db.prepare('DELETE FROM custom_rules WHERE rule_id = ?').run(id);
+  logActivity('rules', `Custom rule ${id} removed`);
+  return true;
+}
+
+const CATEGORY_KEYS = Object.keys(CATEGORIES);
+
 // ---------------------------------------------------------------- documents
-export function addDocument({ title, source_type, counterparty, owner, text, created_at }) {
-  const result = analyze(text, { sourceType: source_type });
+export function addDocument({ title, source_type = 'document', counterparty = '', owner = '', text, created_at }) {
+  const result = analyze(text, { sourceType: source_type, extraRules: loadCustomRules() });
   const ts = created_at || now();
   const info = db
     .prepare('INSERT INTO documents (title, source_type, counterparty, owner, text, risk_score, created_at) VALUES (?,?,?,?,?,?,?)')
@@ -104,6 +205,63 @@ export function listDocuments() {
     SELECT d.*, (SELECT COUNT(*) FROM findings f WHERE f.doc_id = d.id) AS finding_count,
            (SELECT COUNT(*) FROM findings f WHERE f.doc_id = d.id AND f.severity IN ('critical','high')) AS severe_count
     FROM documents d ORDER BY d.created_at DESC`).all();
+}
+
+export function addDocumentsBulk(items = []) {
+  const out = [];
+  for (const item of items.slice(0, 50)) {
+    const title = String(item.title || '').trim();
+    const text = String(item.text || '').trim();
+    if (!title || text.length < 20) continue;
+    out.push({ title, ...addDocument({
+      title,
+      text,
+      source_type: item.source_type || 'document',
+      counterparty: item.counterparty || '',
+      owner: item.owner || '',
+    }) });
+  }
+  logActivity('document', `Bulk import: ${out.length} document(s) added`);
+  return out;
+}
+
+// Re-scans a document after an edit. AI findings are kept.
+export function updateDocument(id, patch = {}) {
+  const doc = db.prepare('SELECT * FROM documents WHERE id = ?').get(id);
+  if (!doc) return null;
+  const title = String(patch.title ?? doc.title).trim();
+  const text = String(patch.text ?? doc.text);
+  const source_type = patch.source_type ?? doc.source_type;
+  const counterparty = patch.counterparty ?? doc.counterparty;
+  const owner = patch.owner ?? doc.owner;
+  if (!title) throw new Error('Title is required');
+  if (text.trim().length < 20) throw new Error('Document text is too short (minimum 20 characters)');
+
+  const result = analyze(text, { sourceType: source_type, extraRules: loadCustomRules() });
+  const ts = now();
+  db.prepare('UPDATE documents SET title = ?, text = ?, source_type = ?, counterparty = ?, owner = ?, risk_score = ? WHERE id = ?')
+    .run(title, text, source_type, counterparty || '', owner || '', result.riskScore, id);
+  db.prepare("DELETE FROM findings WHERE doc_id = ? AND source = 'rule'").run(id);
+
+  const insert = db.prepare(`INSERT INTO findings
+    (doc_id, rule_id, severity, category, regulator, title_en, title_ar, description_en, description_ar,
+     recommendation_en, recommendation_ar, evidence, match_text, mentions, confidence, status, created_at, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?,?)`);
+  for (const f of result.findings) {
+    insert.run(id, f.rule_id, f.severity, f.category, f.regulator, f.title_en, f.title_ar,
+      f.description_en, f.description_ar, f.recommendation_en, f.recommendation_ar,
+      f.evidence, f.match, f.mentions, f.confidence, ts, ts);
+  }
+  logActivity('document', `Re-scanned "${title}" — ${result.findings.length} rule flag(s)`);
+  return { id, riskScore: result.riskScore, findingCount: result.findings.length };
+}
+
+export function deleteDocument(id) {
+  const doc = db.prepare('SELECT title FROM documents WHERE id = ?').get(id);
+  if (!doc) return false;
+  db.prepare('DELETE FROM documents WHERE id = ?').run(id);
+  logActivity('document', `Deleted "${doc.title}" and its findings`);
+  return true;
 }
 
 export function getDocument(id) {
@@ -181,6 +339,15 @@ export function updateTask(id, patch) {
 }
 
 // ---------------------------------------------------------------- overview
+export function companyProfile() {
+  const s = getSettings();
+  return {
+    name_en: s.company_name_en, name_ar: s.company_name_ar,
+    sector_en: s.sector_en, sector_ar: s.sector_ar,
+    cr: s.cr, vat: s.vat,
+  };
+}
+
 export function overview() {
   const docs = listDocuments();
   const findings = listFindings({ status: 'all' });
@@ -203,7 +370,7 @@ export function overview() {
   const complianceRate = findings.length ? Math.round((remediated / findings.length) * 100) : 100;
 
   return {
-    company: { name_en: 'Nujoom Industrial Group', name_ar: 'مجموعة نجوم الصناعية', sector_en: 'Manufacturing & services', sector_ar: 'التصنيع والخدمات', cr: '1010XXXXXX', vat: '300XXXXXXXXXXX' },
+    company: companyProfile(),
     riskScore,
     riskLevel: riskScore >= 70 ? 'critical' : riskScore >= 45 ? 'high' : riskScore >= 20 ? 'medium' : 'low',
     documents: docs.length,

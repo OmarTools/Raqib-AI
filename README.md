@@ -72,9 +72,23 @@ See [Model options](#model-options) for the file to download. Without the model 
 ### Tests
 
 ```bash
+npm test           # storage and workflow tests (node:test)
 npm run eval       # rule engine against the labelled set
 npm run eval:ai    # also measures the local model
 ```
+
+### Day-to-day use
+
+| Task | How |
+|---|---|
+| Add many files at once | In the add-document dialog, select several `.txt`, `.md` or `.csv` files. Up to 50 per import. |
+| Correct a document | Open the document → **Edit & rescan**. The rules run again and old rule findings are replaced. |
+| Remove a document | Open the document → **Delete**. Its findings and tasks are removed. |
+| Add your own rule | **Rules** → enter an id, category, severity and one regular expression per line. New and edited documents are checked against it. |
+| Change the company name, CR or VAT number | **Settings**. The values appear in the header and in reports. |
+| Export a PDF | On a report row, press **PDF**. It uses Microsoft Edge on this PC, so no extra software is needed. |
+| Watch a shared folder | `npm run watch -- --dir "D:/Compliance/Inbox"`. New text files are sent to the app every 5 seconds. |
+| Require a login | Start with `RAQIB_PASSWORD=yourpassword npm start`. Without it the app is open on localhost only. |
 
 ---
 
@@ -205,9 +219,11 @@ src/
   server.mjs       HTTP API + static files (no framework)
   report.mjs       A4 print-ready bilingual report
   references.mjs   14 official Saudi sources
-public/            UI (vanilla JS, RTL + LTR)
+public/            UI (vanilla JS, RTL + LTR), login page
+test/              storage and workflow tests (node:test)
 eval/              labelled set, holdout set, metrics runner
-scripts/           model server launcher, standalone build entry
+scripts/           model launcher, folder watcher, build entry, smoke test
+.github/workflows/ CI: tests, evaluation, server start
 docs/              evaluation, screenshots
 ```
 
@@ -216,6 +232,7 @@ docs/              evaluation, screenshots
 ## Data and privacy
 
 - Everything runs on `127.0.0.1`. No outbound calls, no telemetry, no accounts.
+- Set `RAQIB_PASSWORD` to require a login. Sessions use a signed cookie; there is no account list.
 - The database is a single SQLite file (`data/raqib.db`, or `%USERPROFILE%\.raqib\data` for the executable).
 - The model file stays on the PC. Document text never leaves it.
 - `data/` and models are git-ignored.
@@ -224,11 +241,14 @@ docs/              evaluation, screenshots
 
 ## Roadmap
 
-- [ ] Batch folder watch (scan new files in a shared folder).
+- [x] Batch import and folder watch.
+- [x] Rule editor in the UI (no code change to add a rule).
+- [x] Edit and delete documents, with a rescan.
+- [x] Company profile in settings.
+- [x] Password login and PDF export.
+- [x] Storage tests and a CI workflow.
 - [ ] Arabic model benchmark (ALLaM, Jais) against the same labelled set.
-- [ ] Rule editor in the UI (no code change to add a rule).
-- [ ] Signed Windows build.
-- [ ] PDF export without the browser print dialog.
+- [ ] Signed Windows build (the build script has the signing step; a certificate is needed).
 
 ---
 

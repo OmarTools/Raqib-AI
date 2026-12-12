@@ -38,12 +38,12 @@ function toGlobal(re) {
   return new RegExp(re.source, flags);
 }
 
-export function analyze(text, { sourceType = 'document' } = {}) {
+export function analyze(text, { sourceType = 'document', extraRules = [] } = {}) {
   const body = String(text || '');
   const findings = [];
   const byRule = new Map();
 
-  for (const rule of RULES) {
+  for (const rule of [...RULES, ...extraRules]) {
     // `when` limits a rule to documents that contain the needed context.
     if (rule.when && !rule.when.test(body)) continue;
     // `absent` skips the rule when the document already handles the topic.

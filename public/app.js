@@ -50,6 +50,8 @@ const VIEWS = {
   findings: { title: 'المخالفات المحتملة', sub: 'Findings · every flag with its evidence and regulator reference', render: renderFindings },
   remediation: { title: 'متابعة المعالجة', sub: 'Remediation · owners, due dates and status', render: renderRemediation },
   reports: { title: 'تقارير التدقيق', sub: 'Audit reports · generate, review and print', render: renderReports },
+  rules: { title: 'القواعد', sub: 'Rules · built-in checks and your own pattern rules', render: renderRules },
+  settings: { title: 'الإعدادات', sub: 'Settings · company profile and access', render: renderSettings },
 };
 
 async function show(view) {
@@ -64,6 +66,19 @@ async function show(view) {
 async function refreshOverview() {
   state.overview = await api('/api/overview');
   state.categories = state.overview.categories || {};
+  const c = state.overview.company;
+  if (c) {
+    $('#company-ar').textContent = c.name_ar;
+    $('#company-en').textContent = [c.name_en, c.cr].filter(Boolean).join(' · ');
+  }
+  if (state.ruleTotal === undefined) {
+    try {
+      const [bi, cu] = await Promise.all([api('/api/rules'), api('/api/rules/custom')]);
+      state.ruleTotal = bi.rules.length + cu.length;
+    } catch { state.ruleTotal = 26; }
+  }
+  const rc = $('#rule-count');
+  if (rc) rc.textContent = `Rule engine active · ${state.ruleTotal} rules`;
 }
 
 // ---------------------------------------------------------------- overview
@@ -223,6 +238,10 @@ async function openDocument(id) {
             <div class="cell-sub">${esc(f.title_en)}</div>
           </div>`).join('') : '<div class="empty">لا توجد مخالفات · No findings</div>'}
       </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost sm" onclick="editDocument(${doc.id})">تعديل وإعادة الفحص / Edit &amp; rescan</button>
+      <button class="btn ghost sm" onclick="deleteDocument(${doc.id})" style="color:var(--critical)">حذف / Delete</button>
     </div>
     <div class="card card-pad" style="display:flex;flex-direction:column;gap:8px">
       <div class="section-label" style="margin:0">المراجع الآلي بالذكاء الاصطناعي / Local AI reviewer</div>
@@ -476,6 +495,7 @@ async function renderReports() {
             </div>
             <div style="display:flex;gap:8px">
               <a class="btn ghost sm" href="/api/reports/${r.id}/print" target="_blank" rel="noopener">عرض وطباعة / View</a>
+              ${state.overview?.features?.pdf ? `<a class="btn ghost sm" href="/api/reports/${r.id}/pdf" target="_blank" rel="noopener">PDF</a>` : ''}
             </div>
           </div>`).join('') : '<div class="empty">لا توجد تقارير بعد. أنشئ أول تقرير.<br>No reports yet.</div>'}
       </div>
@@ -517,8 +537,175 @@ function closeDrawer() {
   $('#drawer-backdrop').classList.add('hidden');
 }
 function openDocModal() {
+  state.editingDoc = null;
+  const form = $('#doc-form');
+  form.reset();
+  $('#file-name').textContent = '';
+  $('#doc-submit').textContent = 'تحليل وحفظ / Analyze';
   $('#modal-doc').classList.remove('hidden');
-  setTimeout(() => $('#doc-form [name=title]')?.focus(), 50);
+  setTimeout(() => form.querySelector('[name=title]')?.focus(), 50);
+}
+
+async function editDocument(id) {
+  const doc = await api(`/api/documents/${id}`);
+  state.editingDoc = id;
+  const form = $('#doc-form');
+  form.reset();
+  form.querySelector('[name=title]').value = doc.title;
+  form.querySelector('[name=source_type]').value = doc.source_type;
+  form.querySelector('[name=counterparty]').value = doc.counterparty || '';
+  form.querySelector('[name=owner]').value = doc.owner || '';
+  form.querySelector('[name=text]').value = doc.text;
+  $('#file-name').textContent = '';
+  $('#doc-submit').textContent = 'حفظ وإعادة الفحص / Save & rescan';
+  closeDrawer();
+  $('#modal-doc').classList.remove('hidden');
+}
+
+async function deleteDocument(id) {
+  if (!confirm('حذف المستند وكل مخالفاته ومهامه؟ / Delete the document with its findings and tasks?')) return;
+  try {
+    await api(`/api/documents/${id}`, { method: 'DELETE' });
+    toast('تم حذف المستند / Document deleted');
+    closeDrawer();
+    await show($('.nav-item.active').dataset.view);
+    if (state.overview) await refreshOverview();
+  } catch (err) { toast(err.message, true); }
+}
+
+// ---------------------------------------------------------------- rules
+async function renderRules() {
+  if (!state.overview) await refreshOverview();
+  const [builtin, custom] = await Promise.all([api('/api/rules'), api('/api/rules/custom')]);
+  state.ruleTotal = builtin.rules.length + custom.length;
+  const rc = $('#rule-count');
+  if (rc) rc.textContent = `Rule engine active · ${state.ruleTotal} rules`;
+  $('#view-rules').innerHTML = `
+    <div class="filters">
+      <span class="muted">${builtin.rules.length} قاعدة مدمجة · ${custom.length} قاعدة مخصصة / ${builtin.rules.length} built-in · ${custom.length} custom</span>
+      <div class="spacer"></div>
+      <span class="muted">القواعد المخصصة تُطبّل على كل مستند جديد أو مُعدّل.</span>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>قاعدة جديدة</h3><div class="sub">Add a custom rule · a regular expression per line</div></div></div>
+      <form class="card-pad" id="rule-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label>المعرّف / Rule id<input name="rule_id" required placeholder="CUS-01" pattern="[A-Za-z0-9-]{3,24}"></label>
+        <label>الجهة / Regulator<input name="regulator" placeholder="سياسة داخلية / Internal policy"></label>
+        <label>الفئة / Category
+          <select name="category">${Object.entries(state.categories).map(([k, c]) => `<option value="${k}">${c.ar} · ${c.en}</option>`).join('')}</select>
+        </label>
+        <label>الخطورة / Severity
+          <select name="severity">${['critical', 'high', 'medium', 'low'].map((s) => `<option value="${s}"${s === 'high' ? ' selected' : ''}>${SEV[s]}</option>`).join('')}</select>
+        </label>
+        <label>العنوان بالعربية / Title (AR)<input name="title_ar" required placeholder="مثال: عقد بدون بند جزاء"></label>
+        <label>العنوان بالإنجليزية / Title (EN)<input name="title_en" placeholder="e.g. Contract without a penalty clause"></label>
+        <label class="full" style="grid-column:1/-1">نمط المطابقة / Patterns (سطر لكل نمط)
+          <textarea name="patterns" rows="3" required placeholder="جزاء|غرامة\npenalty clause"></textarea>
+        </label>
+        <label style="grid-column:1/-1">التوصية / Recommendation<input name="recommendation_ar" placeholder="أضف بند جزاء واضحاً"></label>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button class="btn primary sm" type="submit">إضافة القاعدة / Add rule</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>القواعد المخصصة</h3><div class="sub">Custom rules</div></div></div>
+      <div class="report-list">
+        ${custom.length ? custom.map((r) => `
+          <div class="report-item">
+            <div>
+              <div class="cell-title">${esc(r.title_ar || r.title_en)} <span class="tag">${esc(r.rule_id)}</span></div>
+              <div class="cell-sub">${esc(r.title_en || '')} · ${esc(r.category)} · ${esc(SEV[r.severity] || r.severity)} · ${r.patterns.length} نمط</div>
+            </div>
+            <button class="btn ghost sm" onclick="removeRule('${esc(r.rule_id)}')" style="color:var(--critical)">حذف / Delete</button>
+          </div>`).join('') : '<div class="empty">لا توجد قواعد مخصصة بعد.<br>No custom rules yet.</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>القواعد المدمجة</h3><div class="sub">Built-in rules · ${builtin.rules.length}</div></div></div>
+      <div class="table-wrap">
+        ${builtin.rules.map((r) => `
+          <div class="finding-row" style="cursor:default">
+            <div class="sev-stripe" style="background:${SEV_COLOR[r.severity]}"></div>
+            <div>
+              <div class="cell-title">${esc(r.title.ar)}</div>
+              <div class="cell-sub">${esc(r.title.en)} · ${esc(r.id)}</div>
+            </div>
+            <div class="cell-sub hide-sm">${esc(r.regulator || '')}</div>
+            <div class="hide-sm"><span class="pill ${r.severity}">${SEV[r.severity].split(' / ')[0]}</span></div>
+            <div class="hide-sm"></div>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+  $('#rule-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const patterns = String(fd.get('patterns') || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    try {
+      await api('/api/rules/custom', { method: 'POST', body: { ...Object.fromEntries(fd), patterns } });
+      toast('تمت إضافة القاعدة / Rule added');
+      await renderRules();
+    } catch (err) { toast(err.message, true); }
+  });
+}
+
+async function removeRule(id) {
+  if (!confirm('حذف القاعدة؟ / Delete this rule?')) return;
+  try {
+    await api('/api/rules/custom', { method: 'DELETE', body: { rule_id: id } });
+    toast('تم حذف القاعدة / Rule deleted');
+    await renderRules();
+  } catch (err) { toast(err.message, true); }
+}
+
+// ---------------------------------------------------------------- settings
+async function renderSettings() {
+  const s = await api('/api/settings');
+  const features = state.overview?.features || {};
+  $('#view-settings').innerHTML = `
+    <div class="card">
+      <div class="card-head"><div><h3>بيانات الشركة</h3><div class="sub">Company profile · used in reports and the header</div></div></div>
+      <form class="card-pad" id="settings-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label>الاسم بالعربية / Name (AR)<input name="company_name_ar" value="${esc(s.company_name_ar)}"></label>
+        <label>الاسم بالإنجليزية / Name (EN)<input name="company_name_en" value="${esc(s.company_name_en)}"></label>
+        <label>القطاع / Sector (AR)<input name="sector_ar" value="${esc(s.sector_ar)}"></label>
+        <label>القطاع / Sector (EN)<input name="sector_en" value="${esc(s.sector_en)}"></label>
+        <label>السجل التجاري / CR<input name="cr" value="${esc(s.cr)}"></label>
+        <label>الرقم الضريبي / VAT<input name="vat" value="${esc(s.vat)}"></label>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button class="btn primary sm" type="submit">حفظ / Save</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>الوصول والتصدير</h3><div class="sub">Access and export</div></div></div>
+      <div class="card-pad" style="display:flex;flex-direction:column;gap:10px">
+        <div class="row" style="justify-content:space-between">
+          <span>كلمة المرور / Password login</span>
+          <span class="pill ${features.password ? 'remediated' : 'medium'}">${features.password ? 'مفعّل / On' : 'غير مفعّل / Off'}</span>
+        </div>
+        <div class="muted">لتشغيلها، شغّل النظام مع المتغير RAQIB_PASSWORD. / Set the RAQIB_PASSWORD env var to require a login.</div>
+        <div class="row" style="justify-content:space-between">
+          <span>تصدير PDF / PDF export</span>
+          <span class="pill ${features.pdf ? 'remediated' : 'medium'}">${features.pdf ? 'متاح / Ready' : 'غير متاح / Not found'}</span>
+        </div>
+        <div class="muted">يستخدم Microsoft Edge على هذا الجهاز. / Uses Microsoft Edge on this PC.</div>
+        ${features.password ? '<div style="display:flex;justify-content:flex-end"><button class="btn ghost sm" onclick="logout()">تسجيل الخروج / Sign out</button></div>' : ''}
+      </div>
+    </div>
+  `;
+  $('#settings-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await api('/api/settings', { method: 'PATCH', body: Object.fromEntries(fd) });
+      toast('تم حفظ الإعدادات / Settings saved');
+      await refreshOverview();
+      await renderSettings();
+    } catch (err) { toast(err.message, true); }
+  });
+}
+
+async function logout() {
+  await api('/api/logout', { method: 'POST' });
+  location.href = '/';
 }
 
 // ---------------------------------------------------------------- boot
@@ -532,8 +719,28 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); $('#modal-doc').classList.add('hidden'); } });
 
   $('#file-input').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = [...(e.target.files || [])];
+    if (!files.length) return;
+
+    // Several files: import them all at once.
+    if (files.length > 1) {
+      $('#file-name').textContent = `استيراد ${files.length} ملفات… / Importing ${files.length} files…`;
+      const payload = [];
+      for (const f of files) {
+        payload.push({ title: f.name.replace(/\.[^.]+$/, ''), text: await f.text(), source_type: 'document' });
+      }
+      try {
+        const res = await api('/api/documents/bulk', { method: 'POST', body: { files: payload } });
+        toast(`تم استيراد ${res.imported.length} من ${res.total} ملف / ${res.imported.length} of ${res.total} imported`);
+        $('#modal-doc').classList.add('hidden');
+        e.target.value = '';
+        $('#file-name').textContent = '';
+        await show($('.nav-item.active').dataset.view);
+      } catch (err) { toast(err.message, true); }
+      return;
+    }
+
+    const file = files[0];
     $('#file-name').textContent = file.name;
     const text = await file.text();
     $('#doc-form [name=text]').value = text;
@@ -549,11 +756,16 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.textContent = 'جارٍ التحليل… / Analyzing…';
     try {
       const fd = new FormData(e.target);
-      const res = await api('/api/documents', { method: 'POST', body: Object.fromEntries(fd) });
+      const editing = state.editingDoc;
+      const res = editing
+        ? await api(`/api/documents/${editing}`, { method: 'PATCH', body: Object.fromEntries(fd) })
+        : await api('/api/documents', { method: 'POST', body: Object.fromEntries(fd) });
       $('#modal-doc').classList.add('hidden');
       e.target.reset();
+      state.editingDoc = null;
       $('#file-name').textContent = '';
       toast(`تم التحليل: ${res.findingCount} مخالفة محتملة / ${res.findingCount} findings, risk ${res.riskScore}`);
+      if (state.overview) await refreshOverview();
       await show($('.nav-item.active').dataset.view);
     } catch (err) {
       toast(err.message, true);
@@ -567,4 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // expose for inline handlers
-Object.assign(window, { show, openFinding, openDocument, setFindingStatus, setTask, openDocModal, runAiReview });
+Object.assign(window, {
+  show, openFinding, openDocument, setFindingStatus, setTask, openDocModal, runAiReview,
+  editDocument, deleteDocument, removeRule, logout,
+});

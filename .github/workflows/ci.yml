@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Storage and workflow tests
+        run: node --test test/
+      - name: Rule engine evaluation
+        run: node eval/run.mjs
+      - name: Check the server starts
+        run: |
+          node src/server.mjs &
+          sleep 3
+          curl -fsS http://127.0.0.1:4173/api/health
+          kill %1

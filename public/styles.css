@@ -281,3 +281,17 @@ table.data tbody tr:last-child td { border-bottom: 0; }
   .finding-row { grid-template-columns: 20px 1fr; }
   .finding-row .hide-sm { display: none; }
 }
+
+/* Forms inside the rules and settings pages */
+#view-rules label, #view-settings label {
+  display: flex; flex-direction: column; gap: 5px;
+  font-size: 12px; color: var(--muted); font-weight: 600;
+}
+#view-rules input, #view-rules select, #view-rules textarea,
+#view-settings input {
+  width: 100%; padding: 9px 11px; border: 1px solid #cfd8d3; border-radius: 7px;
+  font-family: inherit; font-size: 13px; color: var(--ink); background: #fff;
+}
+#view-rules textarea { resize: vertical; min-height: 64px; }
+#view-rules input:focus, #view-rules select:focus, #view-rules textarea:focus,
+#view-settings input:focus { outline: 2px solid rgba(14, 59, 46, .25); border-color: var(--green-700); }

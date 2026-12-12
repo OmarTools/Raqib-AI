@@ -1,12 +1,14 @@
 {
   "name": "raqib-compliance-monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Raqib – continuous compliance and risk monitoring for Saudi companies. Monitors documents and communications, flags risks with evidence, tracks remediation and generates audit reports.",
   "type": "module",
   "private": true,
   "scripts": {
     "start": "node src/server.mjs",
     "ai": "node scripts/ai-server.mjs",
+    "test": "node --test test/db.test.mjs",
+    "watch": "node scripts/watch.mjs",
     "eval": "node eval/run.mjs",
     "eval:ai": "node eval/run.mjs --ai",
     "build:exe": "node scripts/build-exe.mjs"

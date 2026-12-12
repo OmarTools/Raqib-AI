@@ -12,7 +12,7 @@ async function main() {
     const sea = await import('node:sea');
     if (sea.isSea()) {
       globalThis.__RAQIB_ASSETS__ = Object.fromEntries(
-        ['index.html', 'styles.css', 'app.js'].map((name) => [name, sea.getAsset(name)]),
+        ['index.html', 'styles.css', 'app.js', 'login.html'].map((name) => [name, sea.getAsset(name)]),
       );
       console.log('Raqib standalone build');
     }
