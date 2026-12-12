@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رقيب — Compliance &amp; Risk Monitoring</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230e3b2e'/><text x='32' y='45' font-size='36' font-family='Tahoma' text-anchor='middle' fill='%23c9a227'>ر</text></svg>">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">ر</div>
+      <div>
+        <div class="brand-ar">رقيب</div>
+        <div class="brand-en">Compliance Monitor</div>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zM13 3v6h8V3h-8z"/></svg>
+        <span>لوحة المخاطر<small>Risk overview</small></span>
+      </button>
+      <button class="nav-item" data-view="documents">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 12h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+        <span>المستندات والمراسلات<small>Documents &amp; messages</small></span>
+      </button>
+      <button class="nav-item" data-view="findings">
+        <svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-7h-2v5h2V9z"/></svg>
+        <span>المخالفات<small>Findings</small></span>
+      </button>
+      <button class="nav-item" data-view="remediation">
+        <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+        <span>المعالجة<small>Remediation</small></span>
+      </button>
+      <button class="nav-item" data-view="reports">
+        <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5V3zm3 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg>
+        <span>تقارير التدقيق<small>Audit reports</small></span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="fw-label">إطار المراقبة / Frameworks</div>
+      <div class="fw-list">
+        <span>SDAIA · PDPL</span><span>NCA · ECC</span><span>SAMA · AML</span><span>ZATCA</span><span>MHRSD</span><span>Nazaha</span>
+      </div>
+      <div class="engine"><span class="dot"></span> محرك التحليل يعمل<br><small>Rule engine active · 26 rules</small></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">لوحة المخاطر</h1>
+        <p id="view-sub">Risk overview · monitored documents and messages</p>
+      </div>
+      <div class="topbar-right">
+        <div class="company">
+          <strong>مجموعة نجوم الصناعية</strong>
+          <span>Nujoom Industrial Group · Riyadh</span>
+        </div>
+        <button class="btn primary" id="btn-add-doc">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>
+          إضافة مستند / Add document
+        </button>
+      </div>
+    </header>
+
+    <section id="views">
+      <div class="view" id="view-overview"></div>
+      <div class="view hidden" id="view-documents"></div>
+      <div class="view hidden" id="view-findings"></div>
+      <div class="view hidden" id="view-remediation"></div>
+      <div class="view hidden" id="view-reports"></div>
+    </section>
+  </main>
+
+  <!-- Add document modal -->
+  <div class="modal-backdrop hidden" id="modal-doc">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2>إضافة مستند للمراقبة</h2>
+          <p>Add a document or message. The engine scans it immediately.</p>
+        </div>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <form id="doc-form">
+        <div class="row">
+          <label>العنوان / Title
+            <input name="title" required placeholder="عقد خدمات — Services agreement">
+          </label>
+          <label>النوع / Type
+            <select name="source_type">
+              <option value="policy">سياسة / Policy</option>
+              <option value="contract">عقد / Contract</option>
+              <option value="email">بريد / Email</option>
+              <option value="chat">محادثة / Chat</option>
+              <option value="invoice">فاتورة / Invoice</option>
+              <option value="document">مستند / Document</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>الطرف الآخر / Counterparty
+            <input name="counterparty" placeholder="اسم الشركة أو القسم">
+          </label>
+          <label>المسؤول / Owner
+            <input name="owner" placeholder="إدارة الالتزام">
+          </label>
+        </div>
+        <label>النص / Text
+          <textarea name="text" rows="9" required placeholder="الصق نص السياسة أو العقد أو البريد هنا…"></textarea>
+        </label>
+        <div class="file-row">
+          <label class="file-btn">تحميل ملف نصي (.txt, .md) / Upload text file
+            <input type="file" id="file-input" accept=".txt,.md,.csv,.log" hidden>
+          </label>
+          <span id="file-name" class="muted"></span>
+        </div>
+        <div class="modal-foot">
+          <span class="muted">لا يخرج أي نص من جهازك. Analysis runs locally.</span>
+          <div>
+            <button type="button" class="btn ghost" data-close>إلغاء / Cancel</button>
+            <button type="submit" class="btn primary" id="doc-submit">تحليل وحفظ / Analyze</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Finding drawer -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+  <aside class="drawer hidden" id="drawer">
+    <div class="drawer-head">
+      <div id="drawer-title"></div>
+      <button class="icon-btn" id="drawer-close">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
