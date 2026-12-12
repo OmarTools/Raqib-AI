@@ -57,8 +57,8 @@
 ### الخيار الثاني — من الكود المصدري
 
 ```bash
-git clone https://github.com/OmarTools/raqib-compliance-monitor.git
-cd raqib-compliance-monitor
+git clone https://github.com/OmarTools/Raqib-AI.git
+cd Raqib-AI
 npm start          # http://127.0.0.1:4173
 ```
 

@@ -25,6 +25,7 @@ fs.writeFileSync(path.join(build, 'sea-config.json'), JSON.stringify({
     'styles.css': 'public/styles.css',
     'app.js': 'public/app.js',
     'login.html': 'public/login.html',
+    'logo.png': 'public/logo.png',
   },
 }, null, 2));
 
