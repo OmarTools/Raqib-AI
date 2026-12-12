@@ -7,16 +7,22 @@ import os from 'node:os';
 process.env.RAQIB_DATA ||= path.join(os.homedir(), '.raqib', 'data');
 process.env.RAQIB_OPEN ||= '1';
 
-try {
-  const sea = await import('node:sea');
-  if (sea.isSea()) {
-    globalThis.__RAQIB_ASSETS__ = Object.fromEntries(
-      ['index.html', 'styles.css', 'app.js'].map((name) => [name, sea.getAsset(name)]),
-    );
-    console.log('Raqib standalone build');
+async function main() {
+  try {
+    const sea = await import('node:sea');
+    if (sea.isSea()) {
+      globalThis.__RAQIB_ASSETS__ = Object.fromEntries(
+        ['index.html', 'styles.css', 'app.js'].map((name) => [name, sea.getAsset(name)]),
+      );
+      console.log('Raqib standalone build');
+    }
+  } catch {
+    // not a standalone build
   }
-} catch {
-  // not a standalone build
+  await import('../src/server.mjs');
 }
 
-await import('../src/server.mjs');
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

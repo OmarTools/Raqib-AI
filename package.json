@@ -8,7 +8,8 @@
     "start": "node src/server.mjs",
     "ai": "node scripts/ai-server.mjs",
     "eval": "node eval/run.mjs",
-    "eval:ai": "node eval/run.mjs --ai"
+    "eval:ai": "node eval/run.mjs --ai",
+    "build:exe": "node scripts/build-exe.mjs"
   },
   "engines": {
     "node": ">=22.5"

@@ -16,7 +16,10 @@ import { aiStatus, runAiReview, aiConfig } from './ai-store.mjs';
 // Every finding carries the official source document for its rule.
 const withSource = (f) => ({ ...f, official_source: sourceForRule(f.rule_id) });
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// In the single-file build import.meta.url is not available, so fall back to cwd.
+const __dirname = (() => {
+  try { return path.dirname(fileURLToPath(import.meta.url)); } catch { return process.cwd(); }
+})();
 const PUBLIC = path.join(__dirname, '..', 'public');
 const PORT = Number(process.env.PORT || 4173);
 const HOST = '127.0.0.1';
@@ -66,7 +69,7 @@ function serveStatic(req, res, urlPath) {
   const embedded = globalThis.__RAQIB_ASSETS__;
   if (embedded && embedded[name] !== undefined) {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(name)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    return res.end(embedded[name]);
+    return res.end(Buffer.from(embedded[name]));
   }
   const filePath = path.join(PUBLIC, name);
   if (!filePath.startsWith(PUBLIC)) return send(res, 403, { error: 'Forbidden' });
@@ -224,6 +227,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 404, { error: 'Unknown endpoint' });
   } catch (err) {
     console.error(err);
+    if (res.headersSent) return res.end();
     return send(res, 500, { error: err.message || 'Server error' });
   }
 });
