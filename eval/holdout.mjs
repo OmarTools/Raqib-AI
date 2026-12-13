@@ -54,4 +54,27 @@ We can meet your team on Wednesday at 11:00 to review the specification.
 Best regards,
 Sales team`,
   },
+  {
+    id: 'hold-email-clinic',
+    title: 'بريد عيادة — Clinic email',
+    source_type: 'email',
+    expect: ['PDPL-04', 'ZAT-02'],
+    text: `From: clinic@nakhil.example
+To: accounts@nakhil.example
+Subject: Insurer file
+
+We share the health data of patients with the insurer without consent.
+The invoice was issued with no QR code, so the insurer rejected it.`,
+  },
+  {
+    id: 'hold-ctr-cover',
+    title: 'اتفاقية توزيع — Distribution agreement (front partner)',
+    source_type: 'contract',
+    expect: ['COR-01', 'COR-02'],
+    text: `اتفاقية توزيع منتجات
+
+يدير الطرف الثاني النشاط باسم مواطن سعودي مقابل مبلغ شهري ثابت.
+المستثمر الأجنبي يعمل بدون ترخيص استثمار في هذا النشاط.
+مدة الاتفاقية سنتان، والسرية خمس سنوات، والإنهاء بإشعار 30 يوماً.`,
+  },
 ];

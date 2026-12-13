@@ -178,6 +178,45 @@ of some clients. We did not report it to the authority yet; we will report it ne
 6. القانون: تخضع الاتفاقية لأنظمة المملكة العربية السعودية.
 7. المسؤولية: مسؤولية المعالج محدودة بقيمة الأتعاب السنوية.`,
   },
+  {
+    id: 'email-merger',
+    title: 'بريد استحواذ — Acquisition email',
+    source_type: 'email',
+    expect: ['CMP-01', 'CMP-02'],
+    text: `From: strategy@nakhil.example
+To: ceo@nakhil.example
+Subject: Alpha acquisition
+
+The acquisition of Alpha Logistics can close next month.
+We will sign before we notify the General Authority for Competition, to keep the price low.
+Our competitor Al-Bahar also bid for the same assets; we agreed to split the tender and not compete.`,
+  },
+  {
+    id: 'email-hr-wages',
+    title: 'بريد ملف الموظفين — Staff file email',
+    source_type: 'email',
+    expect: ['LBR-04', 'LBR-05', 'LBR-06'],
+    text: `From: hr@nakhil.example
+To: ceo@nakhil.example
+Subject: Staff file
+
+Three drivers work with an expired iqama; renewals are still pending.
+We will not pay the end-of-service benefit for staff who resign this year.
+Salaries are delayed again this month until the bank transfer clears.`,
+  },
+  {
+    id: 'email-aml-report',
+    title: 'بريد بلاغ مشتبه به — Suspicious report email',
+    source_type: 'email',
+    expect: ['AML-04'],
+    text: `From: compliance@nakhil.example
+To: branch@nakhil.example
+Subject: Client file 8821
+
+The client moved 900 thousand riyals through several accounts today.
+The transaction looks suspicious, but we will not report it; the relationship is important.
+Do not tell the client about the review.`,
+  },
 ];
 
 export const RULE_CATEGORY = {
@@ -190,4 +229,9 @@ export const RULE_CATEGORY = {
   'LBR-01': 'labor', 'LBR-02': 'labor', 'LBR-03': 'labor',
   'ZAT-01': 'tax',
   'REC-01': 'records', 'REC-02': 'records', 'REC-03': 'records',
+  'PDPL-04': 'privacy', 'AML-04': 'aml',
+  'LBR-04': 'labor', 'LBR-05': 'labor', 'LBR-06': 'labor',
+  'ZAT-02': 'tax',
+  'CMP-01': 'competition', 'CMP-02': 'competition',
+  'COR-01': 'corporate', 'COR-02': 'corporate',
 };

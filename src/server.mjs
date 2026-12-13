@@ -157,7 +157,7 @@ const server = http.createServer(async (req, res) => {
     if (!isApi) return serveStatic(req, res, p);
 
     if (p === '/api/health' && method === 'GET') {
-      return send(res, 200, { status: 'ok', version: '1.2.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
+      return send(res, 200, { status: 'ok', version: '1.3.0', standalone: !!globalThis.__RAQIB_ASSETS__ });
     }
     if (p === '/api/overview' && method === 'GET') {
       return send(res, 200, { ...overview(), categories: CATEGORIES, features: { password: !!PASSWORD, pdf: !!findEdge() } });

@@ -1,6 +1,6 @@
 {
   "name": "raqib-ai",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Raqib – continuous compliance and risk monitoring for Saudi companies. Monitors documents and communications, flags risks with evidence, tracks remediation and generates audit reports.",
   "type": "module",
   "private": true,

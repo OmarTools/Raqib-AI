@@ -5,14 +5,14 @@ or `npm run eval:ai` (rules + local model).
 
 ## Test data
 
-`eval/golden.mjs` holds 12 labelled documents and `eval/holdout.mjs` holds 4 more.
+`eval/golden.mjs` holds 15 labelled documents and `eval/holdout.mjs` holds 6 more.
 Each case lists the risks a human reviewer must find, and 5 cases are clean
 documents with an empty list. Text is Arabic and English, like real Saudi files.
 
 | Set | Cases | Labelled risks | Clean cases |
 |---|---|---|---|
-| Tuning set | 12 | 26 | 4 |
-| Held-out set | 4 | 6 | 1 |
+| Tuning set | 15 | 32 | 4 |
+| Held-out set | 6 | 10 | 1 |
 
 The tuning set was used to fix rules. The held-out set was written after the
 fixes and never used for tuning, so its score is the honest one.
@@ -33,9 +33,10 @@ Each finding is compared at rule level and at category level.
 
 | Version | Precision | Recall | F1 | TP | FP | FN |
 |---|---|---|---|---|---|---|
-| Before rule fixes (12 cases) | 100.0% | 76.9% | 87.0% | 20 | 0 | 6 |
-| After rule fixes (12 cases) | 100.0% | 100.0% | 100.0% | 26 | 0 | 0 |
-| Held-out (4 cases, honest) | 100.0% | 100.0% | 100.0% | 6 | 0 | 0 |
+| Before rule fixes (initial 12 cases) | 100.0% | 76.9% | 87.0% | 20 | 0 | 6 |
+| After rule fixes (initial 12 cases) | 100.0% | 100.0% | 100.0% | 26 | 0 | 0 |
+| After the 10 new rules (15 cases) | 100.0% | 100.0% | 100.0% | 32 | 0 | 0 |
+| Held-out (6 cases, honest) | 100.0% | 100.0% | 100.0% | 10 | 0 | 0 |
 
 False flags on the 5 clean documents: **0**.
 
@@ -53,7 +54,8 @@ The 6 misses in the first run were real defects:
 ## Results — local AI reviewer
 
 Model: **Qwen3-4B-Instruct-2507**, Q4_K_M, 2.5 GB, on this PC (i7-1165G7, 16 GB
-RAM, CPU only). 16 documents, 16 chunks, temperature 0.
+RAM, CPU only). 16 documents, 16 chunks, temperature 0. These numbers come from
+the 16-document set that was used before the rule catalogue grew to 34 rules.
 
 | Measure | Value |
 |---|---|
@@ -84,7 +86,7 @@ Rules and AI together: precision 75.0%, recall 100.0%, F1 85.7%.
 
 ## Limits
 
-- The held-out set is small (4 cases, 6 risks). Treat 100% as "no known gap",
+- The held-out set is small (6 cases, 10 risks). Treat 100% as "no known gap",
   not as a guarantee.
 - Rules are regex based. They read what the words say, not what the contract
   means. A lawyer still reviews contracts.

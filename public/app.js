@@ -75,7 +75,7 @@ async function refreshOverview() {
     try {
       const [bi, cu] = await Promise.all([api('/api/rules'), api('/api/rules/custom')]);
       state.ruleTotal = bi.rules.length + cu.length;
-    } catch { state.ruleTotal = 24; }
+    } catch { state.ruleTotal = 34; }
   }
   const rc = $('#rule-count');
   if (rc) rc.textContent = `Rule engine active · ${state.ruleTotal} rules`;

@@ -15,6 +15,8 @@ export const CATEGORIES = {
   labor: { en: 'Labor & HR', ar: 'العمل والموارد البشرية', color: '#a16207' },
   tax: { en: 'Tax & E-Invoicing', ar: 'الزكاة والفوترة', color: '#4d7c0f' },
   records: { en: 'Records & Confidentiality', ar: 'السجلات والسرية', color: '#475569' },
+  competition: { en: 'Competition', ar: 'المنافسة', color: '#0e7490' },
+  corporate: { en: 'Corporate & Investment', ar: 'الشركات والاستثمار', color: '#6d28d9' },
 };
 
 export const RULES = [
@@ -475,6 +477,202 @@ export const RULES = [
     },
     patterns: [
       /(?:approved verbally|verbal approval|by phone|موافق[ةه][^.\n]{0,40}شفهي|شفهي[^.\n]{0,30}موافق[ةه]|بالهاتف|اتفقنا شفهياً)/i,
+    ],
+  },
+  {
+    id: 'PDPL-04',
+    category: 'privacy',
+    regulator: 'SDAIA – PDPL (Art. 6)',
+    severity: 'high',
+    title: { en: 'Sensitive data used without explicit consent', ar: 'استخدام بيانات حساسة دون موافقة صريحة' },
+    description: {
+      en: 'Health, biometric or genetic data is shared or collected with no explicit consent. PDPL treats this data as sensitive and needs a clear basis.',
+      ar: 'تُشارك أو تُجمع بيانات صحية أو حيوية أو جينية دون موافقة صريحة. النظام يعتبر هذه البيانات حساسة ويطلب أساساً واضحاً.',
+    },
+    recommendation: {
+      en: 'Get explicit consent, limit the recipients and record the legal basis before any further sharing.',
+      ar: 'احصل على موافقة صريحة، وحدّد الجهات المستلمة، ووثّق الأساس النظامي قبل أي مشاركة أخرى.',
+    },
+    patterns: [
+      /(?:share|مشاركة|نشارك)[^.\n]{0,40}(?:health|medical|biometric|genetic|health data|بيانات صحية|بيانات طبية|بصمة|بيانات جينية)[^.\n]{0,60}(?:without|بدون|دون)[^.\n]{0,20}(?:consent|موافقة)/i,
+      /(?:health data|medical records|biometric|fingerprint|بيانات صحية|بيانات طبية|بصمة|بيانات جينية)[^.\n]{0,80}(?:without|بدون|دون)[^.\n]{0,20}(?:consent|موافقة)/i,
+    ],
+  },
+  {
+    id: 'AML-04',
+    category: 'aml',
+    regulator: 'SAMA – AML/CFT (tipping-off)',
+    severity: 'critical',
+    title: { en: 'Suspicious transaction not reported', ar: 'عملية مشتبه بها لم تُبلَّغ' },
+    description: {
+      en: 'A suspicious transaction is described, but the report is delayed, skipped or the client is told about the review. Both are offences under the AML Law.',
+      ar: 'تم ذكر عملية مشتبه بها، لكن البلاغ مؤجل أو متروك أو أُخبر العميل بالمراجعة. الأمران مخالفة لنظام مكافحة غسل الأموال.',
+    },
+    recommendation: {
+      en: 'File the suspicious transaction report at once and keep the review confidential. Do not tell the client.',
+      ar: 'قدّم بلاغ العملية المشتبه بها فوراً، وحافظ على سرية المراجعة. لا تُبلغ العميل.',
+    },
+    patterns: [
+      /suspicious[^.\n]{0,80}(?:will not report|not report|لم نبلغ|لن نبلغ|لا نبلغ)/i,
+      /(?:suspicious (?:transaction|activity)|عملية مشتبه بها)[^.\n]{0,120}(?:next week|later|لاحقاً|مؤجل)/i,
+      /(?:do not tell the client|don't tell the client|لا نخبر العميل|لا نبلغ العميل)/i,
+    ],
+  },
+  {
+    id: 'LBR-04',
+    category: 'labor',
+    regulator: 'MHRSD – Labor Law (Art. 84)',
+    severity: 'high',
+    title: { en: 'End-of-service benefit not paid', ar: 'مكافأة نهاية الخدمة غير مصروفة' },
+    description: {
+      en: 'The end-of-service benefit is cancelled or reduced below the Labor Law rate. The benefit is a statutory right after the end of the contract.',
+      ar: 'أُلغيت مكافأة نهاية الخدمة أو خُفّضت عن الحد النظامي. المكافأة حق نظامي بعد انتهاء العقد.',
+    },
+    recommendation: {
+      en: 'Calculate the benefit as half a month per year for the first five years, then one month per year, and pay it on exit.',
+      ar: 'احسب المكافأة نصف شهر عن كل سنة من الخمس الأولى، وشهراً عن كل سنة بعدها، واصرفها عند انتهاء العلاقة.',
+    },
+    patterns: [
+      /(?:end[- ]of[- ]service|نهاية الخدمة)[^.\n]{0,60}(?:not (?:be )?paid|will not pay|لم تُصرف|لن تُصرف|بدون)/i,
+      /(?:will not pay|لن نصرف|لن ندفع)[^.\n]{0,40}(?:end[- ]of[- ]service|نهاية الخدمة)/i,
+      /(?:resignation|استقالة)[^.\n]{0,60}(?:no (?:benefit|entitlement)|بدون مكافأة|لا يستحق)/i,
+    ],
+  },
+  {
+    id: 'LBR-05',
+    category: 'labor',
+    regulator: 'MHRSD – Wage Protection',
+    severity: 'high',
+    title: { en: 'Wages delayed or withheld', ar: 'تأخير الرواتب أو حجبها' },
+    description: {
+      en: 'Salaries are late or held back. The Wage Protection Program requires payment on the agreed date through the approved bank system.',
+      ar: 'تأخرت الرواتب أو حُجبت. برنامج حماية الأجور يفرض الصرف في الموعد المتفق عليه عبر النظام البنكي المعتمد.',
+    },
+    recommendation: {
+      en: 'Pay the wages on time through Mudad, clear the arrears and record the reason for any delay.',
+      ar: 'اصرف الرواتب في وقتها عبر مدد، وسدّ المتأخرات، ووثّق سبب أي تأخير.',
+    },
+    patterns: [
+      /(?:salar(?:y|ies)|wages|رواتب|الراتب|الأجور)[^.\n]{0,50}(?:delay(?:ed)?|late|overdue|تأخير|متأخرة|متأخر|لم تُصرف)/i,
+      /(?:withhold|نحجب|نؤجل|نؤخر)[^.\n]{0,40}(?:wages?|salar(?:y|ies)|الرواتب|الأجور)/i,
+    ],
+  },
+  {
+    id: 'LBR-06',
+    category: 'labor',
+    regulator: 'MHRSD / Jawazat',
+    severity: 'high',
+    title: { en: 'Work with an expired iqama or permit', ar: 'عمل بإقامة أو رخصة منتهية' },
+    description: {
+      en: 'A worker is employed with an expired iqama or work permit. This creates fines and blocks the company in Qiwa.',
+      ar: 'يعمل موظف بإقامة أو رخصة عمل منتهية. هذا يسبب غرامات ويوقف خدمات المنشأة في قوى.',
+    },
+    recommendation: {
+      en: 'Stop the work until the permit is renewed, then record the new expiry date in the HR system.',
+      ar: 'أوقف العمل حتى تجديد الرخصة، ثم سجّل تاريخ الانتهاء الجديد في نظام الموارد البشرية.',
+    },
+    patterns: [
+      /(?:expired|منتهية|منتهي)[^.\n]{0,30}(?:iqama|إقامة|work permit|رخصة عمل)/i,
+      /(?:iqama|إقامة|residence permit|work permit|رخصة عمل)[^.\n]{0,40}(?:expired|منتهية|منتهي)/i,
+      /(?:works?|يعمل|يشتغل)[^.\n]{0,40}(?:without (?:a )?(?:valid )?(?:iqama|work permit)|بدون إقامة|بدون رخصة عمل)/i,
+    ],
+  },
+  {
+    id: 'ZAT-02',
+    category: 'tax',
+    regulator: 'ZATCA – E-Invoicing (QR)',
+    severity: 'medium',
+    title: { en: 'E-invoice without a QR code or integration', ar: 'فاتورة إلكترونية بدون رمز QR أو ربط' },
+    description: {
+      en: 'The invoice has no QR code, or the system is not linked to ZATCA. The e-invoicing rules require both, by phase.',
+      ar: 'الفاتورة بلا رمز QR، أو النظام غير مربوط بهيئة الزكاة والضريبة والجمارك. لائحة الفوترة تطلب الأمرين حسب المرحلة.',
+    },
+    recommendation: {
+      en: 'Issue the invoice from a ZATCA-integrated system with the QR code, the UUID and the cryptographic stamp.',
+      ar: 'أصدر الفاتورة من نظام مربوط بالهيئة يحمل رمز QR والمعرّف والختم التشفيري.',
+    },
+    patterns: [
+      /(?:invoice|فاتورة)[^.\n]{0,80}(?:no qr|without (?:a )?qr|بدون رمز|دون رمز الاستجابة|لا يوجد رمز)/i,
+      /(?:e-?invoic(?:e|ing)|الفوترة الإلكترونية|فاتورة إلكترونية)[^.\n]{0,60}(?:not integrated|not linked|غير مرتبط|لم نربط|بدون ربط|خارج النظام)/i,
+    ],
+  },
+  {
+    id: 'CMP-01',
+    category: 'competition',
+    regulator: 'GAC – Competition Law',
+    severity: 'critical',
+    title: { en: 'Price fixing or bid rigging with a competitor', ar: 'تحديد أسعار أو تواطؤ في المناقصات مع منافس' },
+    description: {
+      en: 'The text describes an agreement with a competitor on prices, tenders or market sharing. These are hard-core competition offences.',
+      ar: 'يشير النص إلى اتفاق مع منافس على الأسعار أو المناقصات أو تقسيم السوق. هذه أخطر مخالفات نظام المنافسة.',
+    },
+    recommendation: {
+      en: 'Stop the contact, keep the records and get legal advice before any further discussion with the competitor.',
+      ar: 'أوقف التواصل، واحفظ السجلات، واحصل على رأي نظامي قبل أي نقاش آخر مع المنافس.',
+    },
+    patterns: [
+      /(?:agree|agreed|اتفق|اتفقنا|ننسق|تنسيق)[^.\n]{0,45}(?:split the (?:tender|bid)|bid rigging|تقسيم المناقصات|تقاسم السوق|not to compete|عدم المنافسة)/i,
+      /(?:competitor|منافس)[^.\n]{0,60}(?:fix(?:ed)? (?:the )?price|price fixing|raise the price|نحدد السعر|نرفع السعر|تحديد الأسعار)/i,
+      /(?:competitor|منافس)[^.\n]{0,50}(?:exchange (?:our )?prices|نتبادل الأسعار|نشارك الأسعار)/i,
+    ],
+  },
+  {
+    id: 'CMP-02',
+    category: 'competition',
+    regulator: 'GAC – Merger Control',
+    severity: 'high',
+    title: { en: 'Deal closed before merger approval', ar: 'إتمام صفقة قبل موافقة الاندماج' },
+    description: {
+      en: 'The company plans to sign or close an acquisition before notifying the General Authority for Competition. Economic concentration needs prior review above the thresholds.',
+      ar: 'تخطط الشركة للتوقيع أو الإغلاق قبل إبلاغ الهيئة العامة للمنافسة. التركيز الاقتصادي يحتاج مراجعة مسبقة عند تجاوز الحدود.',
+    },
+    recommendation: {
+      en: 'File the economic concentration request first, and hold the closing until the authority clears the deal.',
+      ar: 'قدّم طلب التركيز الاقتصادي أولاً، وأجّل الإغلاق حتى موافقة الهيئة.',
+    },
+    patterns: [
+      /(?:sign|close the deal|acquisition|merger|نوقّع|نكمل الصفقة|استحواذ|اندماج)[^.\n]{0,80}(?:before|قبل|without|بدون)[^.\n]{0,40}(?:General Authority for Competition|GAC|merger approval|موافقة الهيئة|إبلاغ الهيئة)/i,
+      /(?:General Authority for Competition|الهيئة العامة للمنافسة)[^.\n]{0,80}(?:after (?:the )?(?:signing|closing)|بعد التوقيع|بعد الإغلاق)/i,
+    ],
+  },
+  {
+    id: 'COR-01',
+    category: 'corporate',
+    regulator: 'MCI – Anti-Commercial Concealment',
+    severity: 'critical',
+    title: { en: 'Commercial concealment (front partner)', ar: 'تستر تجاري (شريك صوري)' },
+    description: {
+      en: 'A Saudi name holds the licence while another person runs and funds the business for a fee. This is commercial concealment and carries penalties.',
+      ar: 'يظهر اسم سعودي في الترخيص بينما يدير شخص آخر النشاط ويموّله مقابل مبلغ. هذا تستر تجاري عليه عقوبات.',
+    },
+    recommendation: {
+      en: 'Stop the arrangement, correct the ownership records and get legal advice before any new activity.',
+      ar: 'أوقف الترتيب، وصحّح سجلات الملكية، واحصل على رأي نظامي قبل أي نشاط جديد.',
+    },
+    absent: [/prohibit|محظور|يحظر|لا يجوز|policy prohibits/i],
+    patterns: [
+      /(?:commercial concealment|التستر التجاري|تستر تجاري)/i,
+      /(?:in the name of a Saudi (?:citizen|national)|باسم مواطن سعودي|باسم شريك سعودي)[^.\n]{0,60}(?:fee|مقابل|percent|%|مبلغ)/i,
+      /(?:nominee shareholder|شريك صوري|شريك بالاسم)/i,
+    ],
+  },
+  {
+    id: 'COR-02',
+    category: 'corporate',
+    regulator: 'MISA – Investment Law',
+    severity: 'medium',
+    title: { en: 'Foreign activity without an investment licence', ar: 'نشاط أجنبي بدون ترخيص استثمار' },
+    description: {
+      en: 'A foreign investor or company carries on a licensed activity with no MISA investment licence or sector approval.',
+      ar: 'يمارس مستثمر أو شركة أجنبية نشاطاً مرخصاً دون ترخيص استثمار من الوزارة أو موافقة القطاع.',
+    },
+    recommendation: {
+      en: 'Check the activity list, obtain the investment licence and the sector approval before the work starts.',
+      ar: 'راجع قائمة الأنشطة، واحصل على ترخيص الاستثمار وموافقة القطاع قبل بدء العمل.',
+    },
+    patterns: [
+      /(?:foreign (?:investor|company|partner)|مستثمر[^.\n]{0,15}أجنبي|شركة[^.\n]{0,10}أجنبية)[^.\n]{0,80}(?:without (?:a )?(?:MISA )?licen[cs]e|بدون ترخيص|دون ترخيص)/i,
+      /(?:operate|نعمل|نمارس)[^.\n]{0,40}(?:before|قبل)[^.\n]{0,40}(?:investment licen[cs]e|ترخيص الاستثمار)/i,
     ],
   },
 ];
